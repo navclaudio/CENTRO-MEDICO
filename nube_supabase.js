@@ -106,3 +106,6 @@ function actualizarIndicadorNube(txt) {
 window.addEventListener('online', () => { procesarColaNube(); descargarTodoDesdeNube(); });
 setInterval(() => { if (navigator.onLine) { procesarColaNube(); descargarTodoDesdeNube(); } }, 15000);
 window.addEventListener('DOMContentLoaded', () => { procesarColaNube(); descargarTodoDesdeNube(); });
+  const nom = await bajarTabla('nomenclador_aegis');
+  if (nom && nom.length) localStorage.setItem('aegis_nomenclador_bd', JSON.stringify(nom));
+
