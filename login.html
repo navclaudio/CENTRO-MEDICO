@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acceso Seguro | Proyecto Aegis Salud</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #e0f2fe 0%, #f1f5f9 100%); color: #0f172a; padding: 15px;
+    }
+    .login-card {
+      width: 100%; max-width: 420px; background: #ffffff; padding: 26px;
+      border-radius: 16px; box-shadow: 0 8px 24px rgba(2, 132, 199, 0.12);
+      border: 1px solid #bae6fd; text-align: center;
+    }
+    .logo-preview {
+      width: 96px; height: 96px; border-radius: 50%; object-fit: cover;
+      border: 3px solid #0284c7; margin-bottom: 10px; background: #f8fafc;
+    }
+    h1 { margin: 0; font-size: 1.35rem; color: #0369a1; }
+    .sub-salta { font-size: 0.82rem; color: #475569; margin: 4px 0 16px 0; font-weight: 600; }
+    label { display: block; text-align: left; font-size: 0.85rem; font-weight: 600; margin-top: 12px; color: #334155; }
+    select, input {
+      width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #cbd5e1;
+      border-radius: 10px; font-size: 1rem; background: #f8fafc; color: #0f172a;
+    }
+    .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 14px; }
+    .btn-login { background: #0284c7; color: #fff; }
+    .btn-wsp { background: #16a34a; color: #fff; font-size: 0.9rem; padding: 11px; }
+    .alerta { margin-top: 12px; font-size: 0.85rem; font-weight: 600; color: #dc2626; min-height: 20px; }
+  </style>
+</head>
+<body>
+
+<div class="login-card">
+  <img id="logoLogin" class="logo-preview" src="https://ui-avatars.com" alt="Logo Aegis">
+  <h1>Proyecto Aegis Salud</h1>
+  <div class="sub-salta" id="fechaSalta">Salta, Argentina • Cargando...</div>
+
+  <label>Seleccioná tu Perfil / Prestador</label>
+  <select id="selectUsuario">
+    <option value="root">👑 Dr. Claudio M. Navarrete (Root Administrador)</option>
+  </select>
+
+  <label>Contraseña de Acceso</label>
+  <input type="password" id="passLogin" placeholder="Ingresá tu clave" autocomplete="off" onkeypress="if(event.key==='Enter') validarAcceso()">
+
+  <button class="btn btn-login" id="btnIngresar" onclick="validarAcceso()">🔓 Ingresar al Sistema</button>
+  <button class="btn btn-wsp" onclick="olvidarClave()">📲 Olvidé mi clave (Pedir por WhatsApp)</button>
+  <div class="alerta" id="msgError"></div>
+</div>
+<script>
+  const HASH_ROOT_DEFECTO = "3826d27a7230b63e4a418b1c7a5f9888b263d1e48d2904a8c3203d0c41d34c95"; // Huella SHA-256 de Docdoc7
+  const TEL_ROOT = "5493870000000"; // Reemplazá por tu WhatsApp real sin + ni espacios
+  let intentosFallidos = 0;
+
+  async function sha256(texto) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  function iniciarLogin() {
+    const logo = localStorage.getItem('aegis_logo');
+    if (logo) document.getElementById('logoLogin').src = logo;
+
+    const sel = document.getElementById('selectUsuario');
+    const lista = JSON.parse(localStorage.getItem('aegis_usuarios') || '[]');
+    lista.forEach((u, idx) => {
+      const opt = document.createElement('option');
+      opt.value = idx;
+      opt.innerText = `${u.activo ? '🟢' : '🔴'} ${u.nombre} (${u.rol})`;
+      sel.appendChild(opt);
+    });
+
+    setInterval(() => {
+      document.getElementById('fechaSalta').innerText = 'Salta • ' + new Date().toLocaleString('es-AR', {
+        weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+      });
+    }, 1000);
+  }
+
+  async function validarAcceso() {
+    if (intentosFallidos >= 3) return;
+    const sel = document.getElementById('selectUsuario').value;
+    const pass = document.getElementById('passLogin').value.trim();
+    const err = document.getElementById('msgError');
+    err.innerText = '';
+
+    if (sel === 'root') {
+      const claveGuardada = localStorage.getItem('aegis_clave_root');
+      const esValida = claveGuardada ? (pass === claveGuardada) : ((await sha256(pass)) === HASH_ROOT_DEFECTO);
+      if (!esValida) { registrarFallo(err, '⚠️ Clave Root incorrecta.'); return; }
+      localStorage.setItem('aegis_sesion', JSON.stringify({ rol: 'root', nombre: 'Dr. Claudio M. Navarrete', esRoot: true }));
+      window.location.href = 'index.html';
+      return;
+    }
+
+    const lista = JSON.parse(localStorage.getItem('aegis_usuarios') || '[]');
+    const u = lista[parseInt(sel, 10)];
+    if (!u) return;
+    if (!u.activo) { err.innerText = '⛔ Usuario DESACTIVADO por el Administrador Root.'; return; }
+    if (pass !== u.pass) { registrarFallo(err, '⚠️ Contraseña incorrecta.'); return; }
+
+    localStorage.setItem('aegis_sesion', JSON.stringify({ id: u.id, rol: u.rol, nombre: u.nombre, esRoot: false }));
+    window.location.href = !u.firmo ? 'perfil.html' : 'index.html';
+  }
+
+  function registrarFallo(errEl, msg) {
+    intentosFallidos++;
+    if (intentosFallidos >= 3) {
+      errEl.innerText = '🚨 BLOQUEADO 60s por 3 intentos fallidos.';
+      if (typeof reportarErrorCritico === 'function') reportarErrorCritico('Intento de intrusión en Login (3 fallos)', 'Bloqueo preventivo');
+      setTimeout(() => { intentosFallidos = 0; errEl.innerText = ''; }, 60000);
+    } else { errEl.innerText = `${msg} (Intento ${intentosFallidos}/3)`; }
+  }
+
+  function olvidarClave() {
+    const sel = document.getElementById('selectUsuario');
+    const nombre = sel.options[sel.selectedIndex].text;
+    const msg = encodeURIComponent(`Hola Dr. Navarrete (Root Aegis Salud), olvidé mi clave. Solicito reseteo para: ${nombre}`);
+    window.open(`https://wa.me{TEL_ROOT}?text=${msg}`, '_blank');
+  }
+  iniciarLogin();
+</script>
+<script src="seguridad.js"></script><script src="guardian_it.js"></script><script src="nube_supabase.js"></script>
+<script src="puente_apk.js"></script>
+</body>
+</html>

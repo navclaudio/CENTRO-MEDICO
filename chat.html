@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aegis Chat | SSO Salta</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif; }
+    body { margin: 0; background: #efeae2; color: #111b21; display: flex; flex-direction: column; height: 100vh; }
+    .ios-header {
+      background: #008069; color: #fff; padding: 10px 14px;
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.18); z-index: 10;
+    }
+    .ios-select {
+      background: rgba(255,255,255,0.18); color: #fff; border: none;
+      padding: 6px 10px; border-radius: 10px; font-weight: 600; font-size: 0.92rem;
+    }
+    .ios-select option { color: #111b21; background: #fff; }
+    .ios-sub { font-size: 0.75rem; color: #d1f4cc; margin-top: 2px; display: block; }
+    .hdr-actions { display: flex; gap: 6px; }
+    .hdr-btn {
+      background: rgba(255,255,255,0.15); border: none; color: #fff;
+      width: 36px; height: 36px; border-radius: 50%; font-size: 1rem; cursor: pointer;
+    }
+    .chat-box { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .msg {
+      max-width: 82%; padding: 8px 12px; border-radius: 16px; font-size: 0.95rem;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.12); position: relative; word-wrap: break-word; z-index: 1;
+    }
+    .msg-root { align-self: flex-end; background: #d9fdd3; color: #111b21; }
+    .msg-user { align-self: flex-start; background: #ffffff; color: #111b21; }
+    .msg-meta { font-size: 0.7rem; color: #667781; margin-top: 4px; display: flex; justify-content: flex-end; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .ticks { color: #53bdeb; font-weight: 700; }
+    .msg img { max-width: 100%; border-radius: 10px; margin-top: 4px; }
+    .msg audio { width: 220px; height: 34px; margin-top: 4px; }
+    .emoji-bar {
+      display: none; background: #f0f2f5; padding: 8px 12px; border-top: 1px solid #d1d7db;
+      gap: 8px; flex-wrap: wrap; justify-content: space-around; font-size: 1.4rem; z-index: 5;
+    }
+    .emoji-bar span { cursor: pointer; padding: 4px; border-radius: 8px; }
+    .ios-footer { background: #f0f2f5; padding: 8px 10px; display: flex; gap: 6px; align-items: center; z-index: 5; }
+    .pill-input { flex: 1; background: #ffffff; border-radius: 22px; display: flex; align-items: center; padding: 4px 10px; }
+    .pill-input input { flex: 1; border: none; outline: none; padding: 8px; font-size: 1rem; background: transparent; }
+    .tool-btn { background: none; border: none; font-size: 1.25rem; cursor: pointer; padding: 4px 6px; }
+    .send-circle { background: #008069; color: #fff; border: none; width: 42px; height: 42px; border-radius: 50%; font-size: 1.15rem; cursor: pointer; flex-shrink: 0; }
+    .recording { background: #ef4444 !important; animation: pulse 1s infinite; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+  </style>
+</head>
+<body>
+<div class="ios-header">
+  <div>
+    <select id="salaActual" class="ios-select" onchange="cambiarSala()">
+      <option value="root">🔒 Canal Directo — Dr. Navarrete</option>
+      <option value="empresa">👥 Multichat — Todos los Integrantes</option>
+    </select>
+    <span class="ios-sub" id="subtituloSala">En línea • Cifrado extremo a extremo</span>
+  </div>
+  <div class="hdr-actions">
+    <button class="hdr-btn" onclick="window.print()" title="Imprimir">🖨️</button>
+    <button class="hdr-btn" onclick="descargarHistorial()" title="Bajar chat">💾</button>
+    <button class="hdr-btn" onclick="limpiarChat()" title="Vaciar">🗑️</button>
+  </div>
+</div>
+<div class="chat-box" id="chatBox"></div>
+<div class="emoji-bar" id="emojiBar">
+  <span onclick="ponerEmoji('😀')">😀</span><span onclick="ponerEmoji('👍')">👍</span>
+  <span onclick="ponerEmoji('✅')">✅</span><span onclick="ponerEmoji('⚠️')">⚠️</span>
+  <span onclick="ponerEmoji('🩺')">🩺</span><span onclick="ponerEmoji('💊')">💊</span>
+  <span onclick="ponerEmoji('💉')">💉</span><span onclick="ponerEmoji('🚑')">🚑</span>
+  <span onclick="ponerEmoji('📋')">📋</span><span onclick="ponerEmoji('🏥')">🏥</span>
+  <span onclick="ponerEmoji('📄')">📄</span><span onclick="ponerEmoji('❤️')">❤️</span>
+</div>
+
+<div class="ios-footer">
+  <input type="file" id="adjuntoArchivo" style="display:none" onchange="enviarAdjunto(event)">
+  <input type="file" id="camaraChat" accept="image/*" capture="environment" style="display:none" onchange="enviarFotoChat(event)">
+  <div class="pill-input">
+    <button class="tool-btn" onclick="toggleEmojis()">😊</button>
+    <input type="text" id="textoMsg" placeholder="Mensaje" onkeypress="if(event.key==='Enter') enviarTexto()">
+    <button class="tool-btn" onclick="document.getElementById('adjuntoArchivo').click()">📎</button>
+    <button class="tool-btn" onclick="document.getElementById('camaraChat').click()">📷</button>
+  </div>
+  <button class="send-circle" id="btnMic" onclick="alternarAudio()" title="Nota de voz">🎤</button>
+  <button class="send-circle" onclick="enviarTexto()" title="Enviar">➤</button>
+</div>
+
+<script>
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  let sala = 'root', historialSalas = { root: [], empresa: [] }, grabador = null, fragmentosAudio = [];
+
+  function emitirSonido(tipo) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime;
+    o.connect(g); g.connect(audioCtx.destination);
+    if (tipo === 'tecla') { o.frequency.setValueAtTime(600, t); g.gain.setValueAtTime(0.03, t); o.start(t); o.stop(t + 0.03); }
+    else if (tipo === 'enviado') { o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(880, t + 0.12); g.gain.setValueAtTime(0.1, t); o.start(t); o.stop(t + 0.12); }
+    else if (tipo === 'error') { o.type = 'sawtooth'; o.frequency.setValueAtTime(180, t); g.gain.setValueAtTime(0.15, t); o.start(t); o.stop(t + 0.25); }
+  }
+  document.getElementById('textoMsg').addEventListener('input', () => emitirSonido('tecla'));
+
+  function toggleEmojis() { const b = document.getElementById('emojiBar'); b.style.display = b.style.display === 'flex' ? 'none' : 'flex'; }
+  function ponerEmoji(e) { const i = document.getElementById('textoMsg'); i.value += e; i.focus(); emitirSonido('tecla'); }
+  function cambiarSala() { sala = document.getElementById('salaActual').value; document.getElementById('subtituloSala').innerText = sala === 'root' ? 'Privado: Solo Dr. Navarrete' : 'Grupo: Todos los integrantes'; renderizarSala(); }
+
+  function renderizarSala() {
+    const box = document.getElementById('chatBox'); box.innerHTML = '';
+    const marcaTilde = window.TILDE_CHAT_ACTUAL || '✓✓';
+    historialSalas[sala].forEach((item, idx) => {
+      const div = document.createElement('div');
+      div.className = `msg ${item.origen === 'root' ? 'msg-root' : 'msg-user'}`;
+      let acc = `<button onclick="bajarMensaje(${idx})" style="border:none;background:rgba(0,0,0,0.08);border-radius:6px;padding:2px 6px;cursor:pointer;font-size:0.7rem;">⬇️</button><button onclick="reenviarAOtraSala(${idx})" style="border:none;background:rgba(0,0,0,0.08);border-radius:6px;padding:2px 6px;cursor:pointer;font-size:0.7rem;">↪️</button>`;
+      let est = item.estado === 'ok' ? `<span class="ticks">${marcaTilde}</span>` : `<span style="color:#dc2626;font-weight:700;">⚠️ ${item.motivo}</span> <button onclick="reintentarIdx(${idx})" style="background:#dc2626;color:#fff;border:none;border-radius:4px;padding:2px 5px;font-size:0.7rem;">↻</button>`;
+      div.innerHTML = `${item.html}<div class="msg-meta">${item.hora} ${est} ${acc}</div>`;
+      box.appendChild(div);
+    });
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function validarYEnviar(htmlContenido) {
+    const hora = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+    if (typeof analizarSeguridadEntrada === 'function') {
+      const ch = analizarSeguridadEntrada(htmlContenido);
+      if (!ch.seguro) { historialSalas[sala].push({ html: '⛔ Bloqueado', origen: 'root', estado: 'error', motivo: ch.motivo, hora }); emitirSonido('error'); renderizarSala(); return; }
+    }
+    historialSalas[sala].push({ html: htmlContenido, origen: 'root', estado: 'ok', motivo: '', hora });
+    emitirSonido('enviado'); renderizarSala();
+  }
+
+  function reintentarIdx(idx) { const item = historialSalas[sala][idx]; historialSalas[sala].splice(idx, 1); validarYEnviar(item.html); }
+  function enviarTexto() { const i = document.getElementById('textoMsg'); if (i.value.trim()) { validarYEnviar(i.value.trim()); i.value = ''; document.getElementById('emojiBar').style.display = 'none'; } }
+  function enviarFotoChat(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => validarYEnviar(`<img src="${ev.target.result}">`); r.readAsDataURL(f); }
+  function enviarAdjunto(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => validarYEnviar(`<a href="${ev.target.result}" download="${f.name}">📎 ${f.name}</a>`); r.readAsDataURL(f); }
+  function bajarMensaje(idx) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([historialSalas[sala][idx].html.replace(/<[^>]*>?/gm, '')], { type: 'text/plain' })); a.download = `msg-${sala}.txt`; a.click(); }
+  function descargarHistorial() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([historialSalas[sala].map(m => `[${m.hora}] ${m.html.replace(/<[^>]*>?/gm, '')}`).join('\n')], { type: 'text/plain' })); a.download = `chat-${sala}.txt`; a.click(); }
+  function reenviarAOtraSala(idx) { const d = sala === 'root' ? 'empresa' : 'root'; historialSalas[d].push({ ...historialSalas[sala][idx], html: `<em>↪️ Reenviado:</em> ${historialSalas[sala][idx].html}` }); alert('Reenviado a ' + (d === 'root' ? 'Canal Directo' : 'Multichat Grupal')); }
+  async function alternarAudio() { const btn = document.getElementById('btnMic'); if (grabador && grabador.state === 'recording') { grabador.stop(); btn.classList.remove('recording'); return; } try { const stream = await navigator.mediaDevices.getUserMedia({ audio: true }); grabador = new MediaRecorder(stream); fragmentosAudio = []; grabador.ondataavailable = e => fragmentosAudio.push(e.data); grabador.onstop = () => { validarYEnviar(`<audio controls src="${URL.createObjectURL(new Blob(fragmentosAudio, { type: 'audio/webm' }))}"></audio>`); stream.getTracks().forEach(t => t.stop()); }; grabador.start(); btn.classList.add('recording'); } catch { historialSalas[sala].push({ html: '🎤 Nota de voz', origen: 'root', estado: 'error', motivo: 'Requiere HTTPS (Netlify).', hora: '--:--' }); emitirSonido('error'); renderizarSala(); } }
+  function limpiarChat() { if (confirm('¿Vaciar sala?')) { historialSalas[sala] = []; renderizarSala(); } }
+</script>
+<script src="seguridad.js"></script><script src="guardian_it.js"></script><script src="tema.js"></script><script src="estilos_chat.js"></script><script src="motor_chat.js"></script><script src="nube_supabase.js"></script><script src="puente_apk.js"></script>
+
+</body>
+</html>
+
+

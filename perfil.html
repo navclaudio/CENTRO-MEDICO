@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Perfiles y Acceso Root | Aegis Salud</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #0f172a; padding: 15px; }
+    .card { max-width: 600px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 12px; border: 1px solid #cbd5e1; }
+    .avatar-box { text-align: center; margin-bottom: 15px; }
+    .avatar-box img { width: 110px; height: 110px; border-radius: 50%; object-fit: cover; border: 3px solid #0284c7; background: #e2e8f0; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-top: 10px; color: #334155; }
+    input { width: 100%; padding: 11px; margin-top: 4px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; }
+    input:disabled { background: #e2e8f0; color: #475569; cursor: not-allowed; }
+    .btn { width: 100%; padding: 13px; border: none; border-radius: 8px; font-weight: 600; font-size: 1rem; cursor: pointer; margin-top: 12px; }
+    .btn-blue { background: #0284c7; color: #fff; }
+    .btn-green { background: #16a34a; color: #fff; }
+    .role-tag { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; background: #fef08a; color: #854d0e; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="avatar-box">
+    <img id="fotoPerfil" src="" alt="Avatar">
+    <br><span class="role-tag" id="etiquetaRol">CARGANDO PERFIL...</span>
+    <input type="file" id="subirFoto" accept="image/*" capture="user" style="display:none" onchange="comprimirFoto(event)">
+    <button class="btn btn-blue" onclick="document.getElementById('subirFoto').click()">📷 Cambiar Foto (Cámara o Galería)</button>
+  </div>
+
+  <label>Nombre y Apellido</label>
+  <input type="text" id="nombreUser" value="Dr. Claudio Marcelo Navarrete">
+  <label>Matrícula / Legajo</label>
+  <input type="text" id="matriculaUser" value="M.P. Salta — Médico del Trabajo Jefe">
+  <label>Teléfono WhatsApp (Con 549...)</label>
+  <input type="tel" id="telUser" value="5493870000000">
+
+  <button class="btn btn-blue" id="btnGuardar" onclick="guardarCambios()">💾 Guardar Datos (Solo Root)</button>
+  <button class="btn btn-green" onclick="pedirClaveWhatsApp()">📲 Solicitar / Enviar Reset de Clave por WhatsApp</button>
+
+  <div id="bloqueLogoRoot" style="margin-top:18px; padding-top:14px; border-top:2px dashed #cbd5e1;">
+    <label>🏛️ Logo Institucional de Fondo (Solo Root)</label>
+    <input type="file" id="subirLogo" accept="image/*" style="display:none" onchange="guardarLogoInstitucional(event)">
+    <button class="btn btn-blue" onclick="document.getElementById('subirLogo').click()">🖼️ Subir Logo Empresa (Marca de Agua)</button>
+  </div>
+
+  <div style="margin-top:18px; padding-top:14px; border-top:2px dashed #cbd5e1;">
+    <label>✍️ Firma y Sello Individual (Con Fecha, Hora, GPS y Huella Digital)</label>
+    <canvas id="padFirma" width="320" height="130" style="border:2px solid #0284c7; border-radius:8px; background:#fff; width:100%; touch-action:none;"></canvas>
+    <div style="display:flex; gap:8px; margin-top:6px;">
+      <button class="btn" style="background:#64748b; color:#fff; margin:0;" onclick="limpiarFirma()">🧹 Borrar</button>
+      <button class="btn btn-blue" style="margin:0;" onclick="guardarFirmaTactil()">✅ Guardar Firma</button>
+    </div>
+    <input type="file" id="subirFirmaSello" accept="image/*" capture="environment" style="display:none" onchange="cargarFotoFirmaSello(event)">
+    <button class="btn btn-blue" onclick="document.getElementById('subirFirmaSello').click()">📷 O Adjuntar Foto de Firma y Sello</button>
+    <div id="vistaFirmaGuardada" style="margin-top:10px; text-align:center;"></div>
+  </div>
+</div>
+
+<script>
+  const sesionActiva = JSON.parse(localStorage.getItem('aegis_sesion') || '{"esRoot":false,"nombre":"Invitado"}');
+  let esRoot = sesionActiva.esRoot === true;
+
+  function aplicarPermisos() {
+    ['nombreUser', 'matriculaUser', 'telUser'].forEach(id => document.getElementById(id).disabled = !esRoot);
+    document.getElementById('btnGuardar').style.display = esRoot ? 'block' : 'none';
+    document.getElementById('etiquetaRol').innerText = esRoot
+      ? '👑 MODO: ROOT ADMINISTRADOR'
+      : '🔒 USUARIO: ' + sesionActiva.nombre + ' (' + (sesionActiva.rol || 'Operador') + ') — SOLO LECTURA';
+
+    const logoBox = document.getElementById('bloqueLogoRoot');
+    if (logoBox) logoBox.style.display = esRoot ? 'block' : 'none';
+
+    if (esRoot) {
+      cargarDatosGuardados();
+    } else {
+      document.getElementById('nombreUser').value = sesionActiva.nombre || '';
+      document.getElementById('matriculaUser').value = sesionActiva.rol || 'Personal Autorizado';
+      document.getElementById('telUser').value = 'Protegido por Root';
+      generarAvatarAutomatico();
+    }
+  }
+
+  function cargarDatosGuardados() {
+    const guardado = JSON.parse(localStorage.getItem('aegis_perfil'));
+    if (guardado) {
+      document.getElementById('nombreUser').value = guardado.nombre;
+      document.getElementById('matriculaUser').value = guardado.matricula;
+      document.getElementById('telUser').value = guardado.tel;
+      if (guardado.foto) document.getElementById('fotoPerfil').src = guardado.foto;
+      else generarAvatarAutomatico();
+    } else { generarAvatarAutomatico(); }
+  }
+
+  function generarAvatarAutomatico() {
+    const nombre = encodeURIComponent(document.getElementById('nombreUser').value || 'Aegis');
+    const avBase = String.fromCharCode(104,116,116,112,115,58,47,47,117,105,45,97,118,97,116,97,114,115,46,99,111,109,47,97,112,105,47,63,110,97,109,101,61);
+    document.getElementById('fotoPerfil').src = avBase + nombre + "&background=0284c7&color=fff&size=200";
+  }
+
+  function comprimirFoto(event) {
+    const archivo = event.target.files[0]; if (!archivo) return;
+    const lector = new FileReader();
+    lector.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas'); c.width = 200; c.height = 200;
+        c.getContext('2d').drawImage(img, 0, 0, 200, 200);
+        document.getElementById('fotoPerfil').src = c.toDataURL('image/jpeg', 0.7);
+        if (esRoot) guardarCambios();
+      };
+      img.src = e.target.result;
+    };
+    lector.readAsDataURL(archivo);
+  }
+
+  function guardarCambios() {
+    if (!esRoot) return;
+    const datos = { nombre: document.getElementById('nombreUser').value, matricula: document.getElementById('matriculaUser').value, tel: document.getElementById('telUser').value.replace(/\D/g, ''), foto: document.getElementById('fotoPerfil').src };
+    localStorage.setItem('aegis_perfil', JSON.stringify(datos));
+    if (typeof sonarSistema === 'function') sonarSistema('ok');
+    alert('✅ Perfil Root y teléfono oficial guardados.');
+  }
+
+  function pedirClaveWhatsApp() {
+    const perfRoot = JSON.parse(localStorage.getItem('aegis_perfil') || '{"tel":"5493870000000"}');
+    let tel = String(perfRoot.tel || '5493870000000').replace(/\D/g, '');
+    if (tel.length === 10) tel = '549' + tel;
+    const usuario = document.getElementById('nombreUser').value;
+    const msg = encodeURIComponent("Hola Dr. Navarrete (Root Aegis Salud), solicito restablecer mi clave de acceso. Usuario: " + usuario);
+    const wspBase = String.fromCharCode(104,116,116,112,115,58,47,47,119,97,46,109,101,47);
+    window.open(wspBase + tel + "?text=" + msg, '_blank');
+  }
+
+  function guardarLogoInstitucional(event) {
+    const archivo = event.target.files[0]; if (!archivo) return;
+    const lector = new FileReader();
+    lector.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas'); c.width = 300; c.height = 300;
+        c.getContext('2d').drawImage(img, 0, 0, 300, 300);
+        localStorage.setItem('aegis_logo', c.toDataURL('image/png', 0.8));
+        alert('✅ Logo Institucional actualizado.'); location.reload();
+      };
+      img.src = e.target.result;
+    };
+    lector.readAsDataURL(archivo);
+  }
+
+  const canvasFirma = document.getElementById('padFirma'), ctxFirma = canvasFirma.getContext('2d');
+  ctxFirma.lineWidth = 2.5; ctxFirma.lineCap = 'round'; ctxFirma.strokeStyle = '#0f172a';
+  let dibujando = false;
+  function posPuntero(e) { const r = canvasFirma.getBoundingClientRect(); const cx = e.touches ? e.touches[0].clientX : e.clientX; const cy = e.touches ? e.touches[0].clientY : e.clientY; return { x: (cx - r.left) * (canvasFirma.width / r.width), y: (cy - r.top) * (canvasFirma.height / r.height) }; }
+  canvasFirma.addEventListener('pointerdown', e => { dibujando = true; const p = posPuntero(e); ctxFirma.beginPath(); ctxFirma.moveTo(p.x, p.y); });
+  canvasFirma.addEventListener('pointermove', e => { if (!dibujando) return; const p = posPuntero(e); ctxFirma.lineTo(p.x, p.y); ctxFirma.stroke(); });
+  window.addEventListener('pointerup', () => { dibujando = false; });
+  function limpiarFirma() { ctxFirma.clearRect(0, 0, canvasFirma.width, canvasFirma.height); }
+  function claveFirmaPropia() { return sesionActiva.esRoot ? 'aegis_firma_root' : 'aegis_firma_' + sesionActiva.id; }
+
+  function generarSelloLegal(dataUrlImagen) {
+    const fecha = new Date().toLocaleString('es-AR'), hash = 'SHA-' + btoa(sesionActiva.nombre + fecha).slice(0, 12).toUpperCase();
+    const finalizar = (gpsTxt) => {
+      localStorage.setItem(claveFirmaPropia(), JSON.stringify({ img: dataUrlImagen, autor: sesionActiva.nombre, fecha, gps: gpsTxt, hash }));
+      if (!sesionActiva.esRoot) {
+        const lista = JSON.parse(localStorage.getItem('aegis_usuarios') || '[]');
+        const idx = lista.findIndex(u => u.id === sesionActiva.id);
+        if (idx !== -1) { lista[idx].firmo = true; localStorage.setItem('aegis_usuarios', JSON.stringify(lista)); if (typeof encolarParaNube === 'function') encolarParaNube('usuarios_aegis', lista[idx]); }
+      }
+      mostrarFirmaGuardada(); if (typeof sonarSistema === 'function') sonarSistema('ok');
+      alert('✅ Firma individual certificada y sincronizada.\nHuella: ' + hash + '\nGPS: ' + gpsTxt);
+    };
+    if (typeof obtenerPosicionSegura === 'function') obtenerPosicionSegura(p => finalizar(p.coords.latitude.toFixed(5) + ', ' + p.coords.longitude.toFixed(5)), () => finalizar('Salta, Argentina'));
+    else finalizar('Salta, Argentina');
+  }
+
+  function guardarFirmaTactil() { generarSelloLegal(canvasFirma.toDataURL('image/png')); }
+  function cargarFotoFirmaSello(event) { const f = event.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = 320; c.height = 140; c.getContext('2d').drawImage(img, 0, 0, 320, 140); generarSelloLegal(c.toDataURL('image/jpeg', 0.8)); }; img.src = ev.target.result; }; r.readAsDataURL(f); }
+  function mostrarFirmaGuardada() {
+    const raw = localStorage.getItem(claveFirmaPropia()), reg = raw && raw.startsWith('{') ? JSON.parse(raw) : null;
+    document.getElementById('vistaFirmaGuardada').innerHTML = reg
+      ? '<small style="color:#16a34a;font-weight:700;">✅ Firma Individual de ' + reg.autor + '</small><br><img src="' + reg.img + '" style="max-height:75px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;margin-top:4px;"><br><small style="font-size:0.72rem;color:#475569;">📅 ' + reg.fecha + ' | 📍 ' + reg.gps + ' | 🔐 ' + reg.hash + '</small>'
+      : '<small style="color:#dc2626;font-weight:700;">⚠️ Pendiente: ' + sesionActiva.nombre + ' debe registrar su firma.</small>';
+  }
+  mostrarFirmaGuardada(); aplicarPermisos();
+</script>
+<script src="seguridad.js"></script><script src="guardian_it.js"></script><script src="tema.js"></script>
+<script src="puente_apk.js"></script><script src="gps_forzado.js"></script><script src="nube_supabase.js"></script><script src="usuarios.js"></script>
+</body>
+</html>

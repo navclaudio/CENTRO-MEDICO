@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Proyecto Aegis Salud | SSO Salta</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #0f172a; }
+    header {
+      background: #ffffff; border-bottom: 3px solid #0284c7;
+      padding: 14px 18px; display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .brand h1 { margin: 0; font-size: 1.25rem; color: #0369a1; }
+    .brand span { font-size: 0.82rem; color: #475569; }
+    .status-bar { font-size: 0.82rem; color: #334155; font-weight: 600; }
+    .container { max-width: 1100px; margin: 16px auto; padding: 0 14px; }
+    .card {
+      background: #ffffff; border-radius: 12px; padding: 18px;
+      margin-bottom: 18px; box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+      border: 1px solid #e2e8f0; position: relative; z-index: 1;
+    }
+    .card h2 { margin-top: 0; font-size: 1.1rem; color: #0369a1; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
+    .grid-calc { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    input, select, textarea {
+      width: 100%; padding: 10px; border: 1px solid #cbd5e1;
+      border-radius: 8px; font-size: 0.95rem; color: #0f172a; background: #f8fafc;
+    }
+    .btn {
+      background: #0284c7; color: #ffffff; border: none; padding: 12px 18px;
+      border-radius: 8px; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+      width: 100%; margin-top: 10px;
+    }
+    .result-box {
+      margin-top: 12px; padding: 14px; background: #e0f2fe;
+      border-left: 4px solid #0284c7; border-radius: 8px; color: #0c4a6e; font-size: 0.9rem;
+    }
+    .tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      background: #ffffff; color: #1e293b; border: 2px solid #cbd5e1;
+      padding: 12px; border-radius: 10px; font-weight: 700; font-size: 0.85rem; cursor: pointer; text-align: left;
+    }
+    .tab-btn.active { border-color: #0284c7; background: #f0f9ff; color: #0369a1; }
+    .area-panel { display: none; }
+    .area-panel.active { display: block; }
+    .badge { display: inline-block; background: #dcfce7; color: #166534; padding: 3px 9px; border-radius: 20px; font-size: 0.78rem; font-weight: 700; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Proyecto Aegis Salud — SSO Salta</h1>
+    <span>Ley 19.587 • Dto. 1338/96 • Res. SRT 905/15 • ISO 45001</span>
+  </div>
+  <div class="status-bar" id="reloj">Cargando fecha...</div>
+</header>
+
+<div class="container" id="contenedorPrincipal">
+  <div id="zonaModulosSuperiores"></div>
+
+  <div class="card" id="cardCalculadoraLegal">
+    <h2>📊 4. Dotación Mensual Editable, Horas Dto. 1338/96 y Tasa de Ausentismo</h2>
+    <div class="grid-calc">
+      <div><label>Empresa Evaluada</label><select id="calcEmpresa"></select></div>
+      <div><label>Mes / Período</label><input type="month" id="calcMes"></div>
+      <div><label>Personal Producción (100%)</label><input type="number" id="prod" value="350" min="0" oninput="calcularHoras()"></div>
+      <div><label>Personal Administrativo (50%)</label><input type="number" id="admin" value="120" min="0" oninput="calcularHoras()"></div>
+      <div><label>Días Laborables del Mes</label><input type="number" id="diasLab" value="22" min="1" oninput="calcularHoras()"></div>
+      <div><label>Total Días Perdidos (Ausentismo)</label><input type="number" id="diasPerdidos" value="180" min="0" oninput="calcularHoras()"></div>
+      <div><label>Horas Médico Reales Cargadas/Sem</label><input type="number" id="horasReales" value="15" min="0" step="0.5" oninput="calcularHoras()"></div>
+    </div>
+    <button class="btn" onclick="guardarDotacionMensual()">💾 Guardar / Actualizar Registro Mensual de Dotación</button>
+    <div class="result-box" id="resLegal">Calculando obligaciones legales...</div>
+    <div id="historialDotacion" style="margin-top:10px;"></div>
+  </div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="abrirArea('area1', this)">Área 1: Aptitud y Res. 37/10</button>
+    <button class="tab-btn" onclick="abrirArea('area2', this)">Área 2: Ausentismo LCT</button>
+    <button class="tab-btn" onclick="abrirArea('area3', this)">Área 3: Emergencias y ART</button>
+    <button class="tab-btn" onclick="abrirArea('area4', this)">Área 4: Prevención e HyS</button>
+    <button class="tab-btn" onclick="abrirArea('area5', this)">Área 5: Gobernanza y HCO</button>
+  </div>
+
+  <div id="area1" class="card area-panel active"><h2>Área 1: Aptitud Psicofísica <span class="badge">PROT-01 / PROT-02</span></h2><p>Exámenes preocupacionales, periódicos (Dto. 658/96) y emisión de certificado de Aptitud.</p></div>
+  <div id="area2" class="card area-panel"><h2>Área 2: Control de Ausentismo <span class="badge">PROT-03 / PROT-04</span></h2><p>Auditoría de licencias médicas (Art. 210 LCT), validación CIE-10/11 y citación a Junta Médica.</p></div>
+  <div id="area3" class="card area-panel"><h2>Área 3: Emergencias y ART <span class="badge">PROT-05 / PROT-06</span></h2><p>Triage de enfermería bajo protocolos firmados, denuncias ART (Ley 24.557) y residuos patogénicos (Salta Capital).</p></div>
+  <div id="area4" class="card area-panel"><h2>Área 4: Prevención e HyS <span class="badge">PROT-07 / PROT-08</span></h2><p>Relevamiento conjunto con Higiene y Seguridad (Res. 886/15), mapa de riesgos y campañas de vacunación.</p></div>
+  <div id="area5" class="card area-panel"><h2>Área 5: Gobernanza y HCO <span class="badge">PROT-09 / POE-5.2</span></h2><p>Custodia de Historia Clínica Ocupacional (Ley 26.529) y Notificaciones Fehacientes a Gerencia (Res. SRT 905/15).</p></div>
+</div>
+
+<script>
+  setInterval(() => { document.getElementById('reloj').innerText = new Date().toLocaleDateString('es-AR', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }, 1000);
+  document.getElementById('calcMes').value = new Date().toISOString().slice(0, 7);
+
+  function calcularHoras() {
+    const prod = parseInt(document.getElementById('prod').value) || 0;
+    const admin = parseInt(document.getElementById('admin').value) || 0;
+    const diasLab = parseInt(document.getElementById('diasLab').value) || 22;
+    const diasPerd = parseInt(document.getElementById('diasPerdidos').value) || 0;
+    const hsReales = parseFloat(document.getElementById('horasReales').value) || 0;
+    const equiv = Math.ceil(prod + (admin * 0.5));
+    let hsLey = equiv <= 150 ? 0 : equiv <= 300 ? 5 : equiv <= 500 ? 10 : equiv <= 700 ? 15 : equiv <= 1000 ? 20 : equiv <= 1500 ? 25 : 25 + Math.ceil((equiv - 1500) / 100);
+    const totalNomina = prod + admin;
+    const tasaAus = totalNomina > 0 ? ((diasPerd / (totalNomina * diasLab)) * 100).toFixed(2) : '0.00';
+    const estadoHs = hsReales >= hsLey ? `<span style="color:#16a34a;font-weight:700;">✅ CUMPLE (${hsReales}/${hsLey} hs)</span>` : `<span style="color:#dc2626;font-weight:700;">⚠️ DÉFICIT DE ${hsLey - hsReales} HS/SEM (Exige ${hsLey} hs)</span>`;
+    const enf = prod >= 200 ? 'OBLIGATORIA en planta (Art. 8° Dto. 1338/96)' : 'No obligatoria por dotación base';
+    document.getElementById('resLegal').innerHTML = `<b>Trabajadores Equivalentes:</b> ${equiv} (Nómina: ${totalNomina}) • <b>Horas Médico Ley:</b> ${hsLey} hs/sem → ${estadoHs}<br><b>Enfermería:</b> ${enf} • <b>Tasa Ausentismo Mes:</b> ${tasaAus}% ${parseFloat(tasaAus) > 3.5 ? '⚠️ (Elevada)' : '✅ (Normal)'}`;
+  }
+
+  function guardarDotacionMensual() {
+    const emp = document.getElementById('calcEmpresa').value || 'Empresa General';
+    const mes = document.getElementById('calcMes').value;
+    const reg = { emp, mes, prod: document.getElementById('prod').value, admin: document.getElementById('admin').value, diasLab: document.getElementById('diasLab').value, diasPerd: document.getElementById('diasPerdidos').value, hsReales: document.getElementById('horasReales').value };
+    let hist = JSON.parse(localStorage.getItem('aegis_dotacion_hist') || '[]');
+    const idx = hist.findIndex(x => x.emp === emp && x.mes === mes);
+    if (idx !== -1) hist[idx] = reg; else hist.unshift(reg);
+    localStorage.setItem('aegis_dotacion_hist', JSON.stringify(hist));
+    renderizarDotacion();
+  }
+
+  function editarDotacion(i) {
+    const r = JSON.parse(localStorage.getItem('aegis_dotacion_hist') || '[]')[i]; if (!r) return;
+    document.getElementById('calcEmpresa').value = r.emp; document.getElementById('calcMes').value = r.mes;
+    document.getElementById('prod').value = r.prod; document.getElementById('admin').value = r.admin;
+    document.getElementById('diasLab').value = r.diasLab; document.getElementById('diasPerdidos').value = r.diasPerd;
+    document.getElementById('horasReales').value = r.hsReales; calcularHoras();
+  }
+
+  function renderizarDotacion() {
+    const sel = document.getElementById('calcEmpresa');
+    const emps = JSON.parse(localStorage.getItem('aegis_empresas') || '[]');
+    sel.innerHTML = '';
+    emps.forEach(e => { const o = document.createElement('option'); o.value = e.razon; o.innerText = e.razon; sel.appendChild(o); });
+    const cont = document.getElementById('historialDotacion');
+    const hist = JSON.parse(localStorage.getItem('aegis_dotacion_hist') || '[]');
+    cont.innerHTML = hist.map((r, i) => `<div style="font-size:0.8rem;padding:6px;border-bottom:1px solid #cbd5e1;">📅 <b>${r.mes}</b> | 🏢 ${r.emp} (Prod: ${r.prod}, Adm: ${r.admin}, Perdidos: ${r.diasPerd}d, Hs: ${r.hsReales}) <button onclick="editarDotacion(${i})" style="border:none;background:#0284c7;color:#fff;border-radius:4px;padding:2px 6px;cursor:pointer;">✏️ Editar</button></div>`).join('');
+  }
+
+  function abrirArea(id, btn) { document.querySelectorAll('.area-panel').forEach(p => p.classList.remove('active')); document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); document.getElementById(id).classList.add('active'); btn.classList.add('active'); }
+  window.addEventListener('load', () => {
+    const z = document.getElementById('zonaModulosSuperiores');
+    ['panelEmpresasCard', 'panelEmpleadosCard', 'panelAgendaCard'].forEach(id => { const el = document.getElementById(id); if (el) z.appendChild(el); });
+    renderizarDotacion(); calcularHoras();
+  });
+</script>
+<script src="puente_apk.js"></script><script src="gps_forzado.js"></script>
+<script src="seguridad.js"></script><script src="guardian_it.js"></script><script src="tema.js"></script><script src="nube_supabase.js?v=5"></script>
+<script src="empresas.js"></script><script src="empleados.js"></script><script src="agenda_ruta.js"></script>
+<script src="convenios_srt.js"></script><script src="estructura_legal.js"></script><script src="graficos_kpi.js"></script>
+<script src="impresion_pro.js"></script><script src="facturacion.js"></script><script src="hco_visita.js"></script>
+<script src="ex_1_dj.js"></script><script src="ex_2_fisico_neuro.js"></script><script src="ex_3_lab_scores_rx.js"></script><script src="ex_4_impresion.js"></script><script src="vista_previa_a4.js"></script>
+<script src="ausentismo.js?v=5"></script><script src="aus_gps_domicilio.js"></script>
+<script src="emergencias_art.js"></script><script src="protocolos_poe.js"></script><script src="art_trauma_mapa.js"></script><script src="art_mapa_forense.js"></script><script src="atlas_3d_interactivo.js"></script>
+<script src="diccionario_forense.js"></script><script src="atlas_planos_penfield.js"></script>
+<script src="impresion_consolidada.js"></script>
+<script src="area4_epidemiologia.js"></script>
+<script src="area4_formulario_ia.js"></script>
+<script src="area4_formulario_ia.js"></script>
+<script src="receptor_evaluacion_trabajador.js"></script>
+<script src="area4_plan_anual_15.js"></script>
+<script src="area5_fehaciente.js"></script>
+<script src="barra_usuario.js"></script>
+<script src="sync_offline_it.js"></script>
+</body>
+</html>
