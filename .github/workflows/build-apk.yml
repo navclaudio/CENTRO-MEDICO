@@ -1,1 +1,50 @@
+name: Compilar APK Aegis Salud SSO
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
 
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Configurar Java 17 (Android Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Preparar carpeta web y Capacitor Android
+        run: |
+          mkdir -p www
+          cp -r *.html *.js *.png *.jpg *.json *.css www/ 2>/dev/null || true
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "Aegis Salud SSO" "com.aegissalud.sso" --web-dir=www
+          npx cap add android
+
+      - name: Configurar permisos nativos (GPS, Internet y Archivos)
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's|<application|<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />\n    <application android:usesCleartextTraffic="true"|g' $MANIFEST
+          npx cap sync android
+
+      - name: Compilar APK Debug Listo para Instalar
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Publicar APK Descargable (Artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aegis-Salud-SSO-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
