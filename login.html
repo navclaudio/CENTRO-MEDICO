@@ -126,5 +126,31 @@
 </script>
 <script src="seguridad.js"></script><script src="guardian_it.js"></script><script src="nube_supabase.js"></script>
 <script src="puente_apk.js"></script>
+<script src="nube_supabase.js"></script>
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  if (typeof descargarTodoDesdeNube === 'function') descargarTodoDesdeNube();
+});
+
+function validarLimiteDosDispositivos(usuarioObj) {
+  let devId = localStorage.getItem('aegis_device_uuid');
+  if (!devId) { devId = 'DEV-' + Math.random().toString(36).slice(2, 10); localStorage.setItem('aegis_device_uuid', devId); }
+  const devs = Array.isArray(usuarioObj.dispositivos) ? usuarioObj.dispositivos : [];
+  if (!devs.includes(devId)) {
+    if (devs.length >= 2) {
+      alert('🚫 LÍMITE DE SEGURIDAD: Este usuario ya está activo en 2 dispositivos simultáneos. Cerrá sesión en uno o pedí al Administrador Root liberar tus equipos.');
+      return false;
+    }
+    devs.push(devId);
+    usuarioObj.dispositivos = devs;
+    const lista = JSON.parse(localStorage.getItem('aegis_usuarios') || '[]');
+    const idx = lista.findIndex(x => x.id === usuarioObj.id);
+    if (idx !== -1) { lista[idx] = usuarioObj; localStorage.setItem('aegis_usuarios', JSON.stringify(lista)); }
+    if (typeof encolarParaNube === 'function') encolarParaNube('usuarios_aegis', usuarioObj);
+  }
+  return true;
+}
+</script>
+
 </body>
 </html>

@@ -88,3 +88,21 @@ function renderizarUsuarios() {
   });
 }
 window.addEventListener('DOMContentLoaded', iniciarPanelUsuariosRoot);
+function forzarSubidaTodosUsuarios() {
+  const lista = obtenerUsuarios();
+  if (!lista.length) { alert('No hay usuarios locales para subir.'); return; }
+  lista.forEach(u => {
+    if (typeof encolarParaNube === 'function') encolarParaNube('usuarios_aegis', u);
+  });
+  if (typeof procesarColaNube === 'function') procesarColaNube();
+  alert('🚀 Se enviaron ' + lista.length + ' usuarios a Supabase. En 5 segundos estarán disponibles en todos los celulares.');
+}
+
+function liberarDispositivosUsuario(idx) {
+  const lista = obtenerUsuarios();
+  lista[idx].dispositivos = [];
+  localStorage.setItem('aegis_usuarios', JSON.stringify(lista));
+  if (typeof encolarParaNube === 'function') encolarParaNube('usuarios_aegis', lista[idx]);
+  alert('📱 Dispositivos liberados para ' + lista[idx].nombre + '. Ya puede iniciar sesión en hasta 2 equipos.');
+}
+
