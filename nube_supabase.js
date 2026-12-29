@@ -1,4 +1,4 @@
-// nube_supabase.js — Doble Nube Automática (Supabase + Google Drive) — Áreas 1 a 5 Completas
+// nube_supabase.js — Doble Nube Automática (Supabase + Google Drive) — Blindado Multi-Dispositivo
 const SUPABASE_URL = "https://" + String.fromCharCode(98,103,100,113,101,99,113,113,119,100,107,106,106,104,97,109,106,116,99,120) + ".supabase.co";
 const SUPABASE_KEY = "sb_publishable_KXZRYiBdHrBHMOnQcwNH9A_R2IgNR6i";
 const _gProto = String.fromCharCode(104,116,116,112,115,58,47,47,115,99,114,105,112,116,46,103,111,111,103,108,101,46,99,111,109);
@@ -26,7 +26,7 @@ async function procesarColaNube() {
   const item = cola[0];
   const regLimpio = {};
   Object.keys(item.registro || {}).forEach(k => { regLimpio[k.toLowerCase()] = item.registro[k]; });
-  if (!regLimpio.id && item.tabla !== 'trabajadores_aegis') regLimpio.id = Date.now();
+  if (!regLimpio.id && item.tabla !== 'trabajadores_aegis' && item.tabla !== 'nomenclador_aegis') regLimpio.id = Date.now();
 
   try {
     const resp = await fetch(SUPABASE_URL + "/rest/v1/" + item.tabla, {
@@ -58,7 +58,7 @@ async function procesarColaNube() {
 }
 async function bajarTabla(tabla) {
   try {
-    const r = await fetch(SUPABASE_URL + "/rest/v1/" + tabla + "?select=*&limit=200", {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/" + tabla + "?select=*&limit=500", {
       headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY }
     });
     return r.ok ? await r.json() : null;
@@ -67,28 +67,30 @@ async function bajarTabla(tabla) {
 
 async function descargarTodoDesdeNube() {
   if (!navigator.onLine) return;
-  const users = await bajarTabla('usuarios_aegis');
-  if (users && users.length) localStorage.setItem('aegis_usuarios', JSON.stringify(users));
 
-  const emps = await bajarTabla('empresas_aegis');
-  if (emps && emps.length) localStorage.setItem('aegis_empresas', JSON.stringify(emps));
+  const mezclarArray = (keyLocal, datosNube, campoId = 'id') => {
+    if (!Array.isArray(datosNube) || datosNube.length === 0) return;
+    const locales = JSON.parse(localStorage.getItem(keyLocal) || '[]');
+    const mapa = new Map();
+    locales.forEach(item => mapa.set(String(item[campoId]), item));
+    datosNube.forEach(item => mapa.set(String(item[campoId]), item));
+    localStorage.setItem(keyLocal, JSON.stringify(Array.from(mapa.values())));
+  };
 
-  const trabs = await bajarTabla('trabajadores_aegis');
-  if (trabs && trabs.length) {
-    const map = {}; trabs.forEach(t => map[t.dni] = t);
-    localStorage.setItem('aegis_trabajadores', JSON.stringify(map));
+  mezclarArray('aegis_usuarios', await bajarTabla('usuarios_aegis'), 'id');
+  mezclarArray('aegis_empresas', await bajarTabla('empresas_aegis'), 'id');
+  mezclarArray('aegis_agenda', await bajarTabla('agenda_aegis'), 'id');
+  mezclarArray('aegis_hco_bd', await bajarTabla('hco_evoluciones'), 'id');
+  mezclarArray('aegis_area4_bd', await bajarTabla('area4_registros'), 'id');
+  mezclarArray('aegis_area5_bd', await bajarTabla('area5_notificaciones'), 'id');
+  mezclarArray('aegis_nomenclador_bd', await bajarTabla('nomenclador_aegis'), 'codigo');
+
+  const trabsNube = await bajarTabla('trabajadores_aegis');
+  if (Array.isArray(trabsNube) && trabsNube.length > 0) {
+    const mapLocal = JSON.parse(localStorage.getItem('aegis_trabajadores') || '{}');
+    trabsNube.forEach(t => { if (t.dni) mapLocal[String(t.dni)] = t; });
+    localStorage.setItem('aegis_trabajadores', JSON.stringify(mapLocal));
   }
-  const ag = await bajarTabla('agenda_aegis');
-  if (ag && ag.length) localStorage.setItem('aegis_agenda', JSON.stringify(ag));
-
-  const hco = await bajarTabla('hco_evoluciones');
-  if (hco && hco.length) localStorage.setItem('aegis_hco_bd', JSON.stringify(hco));
-
-  const a4 = await bajarTabla('area4_registros');
-  if (a4 && a4.length) localStorage.setItem('aegis_area4_bd', JSON.stringify(a4));
-
-  const a5 = await bajarTabla('area5_notificaciones');
-  if (a5 && a5.length) localStorage.setItem('aegis_area5_bd', JSON.stringify(a5));
 
   actualizarIndicadorNube('☁️ Doble Nube OK');
 }
@@ -97,7 +99,7 @@ function actualizarIndicadorNube(txt) {
   let b = document.getElementById('estadoNubeBadge');
   if (!b) {
     b = document.createElement('div'); b.id = 'estadoNubeBadge';
-    b.style.cssText = 'position:fixed;bottom:10px;right:10px;z-index:997;background:rgba(15,23,42,0.9);color:#38bdf8;padding:4px 10px;border-radius:12px;font-size:0.72rem;font-weight:700;pointer-events:none;border:1px solid #38bdf8;';
+    b.style.cssText = 'position:fixed;bottom:48px;right:10px;z-index:997;background:rgba(15,23,42,0.9);color:#38bdf8;padding:3px 9px;border-radius:12px;font-size:0.7rem;font-weight:700;pointer-events:none;border:1px solid #38bdf8;';
     document.body.appendChild(b);
   }
   b.innerText = txt;
@@ -106,6 +108,3 @@ function actualizarIndicadorNube(txt) {
 window.addEventListener('online', () => { procesarColaNube(); descargarTodoDesdeNube(); });
 setInterval(() => { if (navigator.onLine) { procesarColaNube(); descargarTodoDesdeNube(); } }, 15000);
 window.addEventListener('DOMContentLoaded', () => { procesarColaNube(); descargarTodoDesdeNube(); });
-  const nom = await bajarTabla('nomenclador_aegis');
-  if (nom && nom.length) localStorage.setItem('aegis_nomenclador_bd', JSON.stringify(nom));
-
