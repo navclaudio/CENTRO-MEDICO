@@ -1,4 +1,4 @@
-// nube_supabase.js — Doble Nube Automática (Supabase + Google Drive) — Blindado Multi-Dispositivo
+// nube_supabase.js — Doble Nube Automática (Supabase + Google Drive) con Efectos Acústicos
 const SUPABASE_URL = "https://" + String.fromCharCode(98,103,100,113,101,99,113,113,119,100,107,106,106,104,97,109,106,116,99,120) + ".supabase.co";
 const SUPABASE_KEY = "sb_publishable_KXZRYiBdHrBHMOnQcwNH9A_R2IgNR6i";
 const _gProto = String.fromCharCode(104,116,116,112,115,58,47,47,115,99,114,105,112,116,46,103,111,111,103,108,101,46,99,111,109);
@@ -9,6 +9,7 @@ function encolarParaNube(tabla, registro) {
   const cola = JSON.parse(localStorage.getItem('aegis_cola_nube') || '[]');
   cola.push({ idCola: Date.now() + Math.random(), tabla, registro });
   localStorage.setItem('aegis_cola_nube', JSON.stringify(cola));
+  if (typeof sonarSistema === 'function') sonarSistema('nube_subir');
 
   if (GOOGLE_BACKUP_URL && navigator.onLine) {
     fetch(GOOGLE_BACKUP_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ tabla, registro }) }).catch(() => {});
@@ -92,6 +93,7 @@ async function descargarTodoDesdeNube() {
     localStorage.setItem('aegis_trabajadores', JSON.stringify(mapLocal));
   }
 
+  if (typeof sonarSistema === 'function') sonarSistema('bajar');
   actualizarIndicadorNube('☁️ Doble Nube OK');
 }
 
