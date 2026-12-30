@@ -1,4 +1,4 @@
-// chat_nube_video.js — Sincronización Chat Supabase, Miniaturas Livianas, Videollamada y Enlace Paciente
+// chat_nube_video.js — Sincronización Chat Supabase, Micrófono/Dictado, Miniaturas Livianas y Videollamada
 let limiteMensajesChat = 60;
 
 async function sincronizarChatNube(nuevoMsg = null) {
@@ -21,31 +21,37 @@ async function sincronizarChatNube(nuevoMsg = null) {
       if (remotos.length !== locales.length || (remotos.at(-1)?.id !== locales.at(-1)?.id)) {
         if (locales.length > 0 && remotos.length > locales.length && typeof sonarSistema === 'function') sonarSistema('chat_recibir');
         localStorage.setItem('aegis_chat_sync', JSON.stringify(remotos));
-        renderizarChatSincronizado();
       }
+      renderizarChatSincronizado();
     }
   } catch (e) {}
 }
 
 function renderizarChatSincronizado() {
-  const cont = document.getElementById('mensajes') || document.getElementById('chatMessages') || document.querySelector('.chat-body');
-  if (!cont) return;
+  let cont = document.getElementById('visorChatNubeUniversal');
+  if (!cont) {
+    cont = document.createElement('div');
+    cont.id = 'visorChatNubeUniversal';
+    cont.style.cssText = 'overflow-y:auto;padding:10px;background:#efeae2;min-height:54vh;max-height:66vh;border-bottom:1px solid #cbd5e1;';
+    const viejo = document.getElementById('mensajes') || document.getElementById('chatMessages') || document.querySelector('.chat-body');
+    if (viejo) viejo.replaceWith(cont);
+    else { const bar = document.getElementById('barraVideoYPaciente'); if (bar) bar.after(cont); }
+  }
   const sesion = JSON.parse(localStorage.getItem('aegis_sesion') || '{"nombre":"Usuario"}');
   const canalAct = document.querySelector('select')?.value || 'Multichat — Todos los Integrantes';
   const msgs = JSON.parse(localStorage.getItem('aegis_chat_sync') || '[]').filter(m => !m.canal || m.canal === canalAct || canalAct.includes('Todos'));
 
-  let html = msgs.length >= limiteMensajesChat
-    ? `<div style="text-align:center;margin:6px 0;"><button type="button" onclick="limiteMensajesChat+=60;sincronizarChatNube();" style="background:#e2e8f0;border:none;padding:5px 12px;border-radius:12px;font-size:0.75rem;font-weight:700;cursor:pointer;">⬆️ Cargar mensajes anteriores (Anti-colapso)</button></div>`
-    : '';
+  let html = msgs.length >= limiteMensajesChat ? `<div style="text-align:center;margin:6px 0;"><button type="button" onclick="limiteMensajesChat+=60;sincronizarChatNube();" style="background:#cbd5e1;border:none;padding:5px 12px;border-radius:12px;font-size:0.75rem;font-weight:700;cursor:pointer;">⬆️ Cargar mensajes anteriores (Anti-colapso)</button></div>` : '';
 
   msgs.forEach(m => {
     const esMio = m.autor === sesion.nombre;
     const imgHtml = m.miniatura ? `<img src="${m.miniatura}" onclick="window.open(this.src)" style="max-width:210px;max-height:160px;border-radius:8px;display:block;margin-top:5px;cursor:zoom-in;border:1px solid #cbd5e1;">` : '';
     const fileHtml = (!m.miniatura && m.archivo_nom) ? `<div style="background:#f1f5f9;padding:4px 8px;border-radius:6px;margin-top:4px;font-size:0.78rem;">📎 ${m.archivo_nom}</div>` : '';
     const txtFormateado = (m.texto || '').replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" style="color:#0284c7;font-weight:700;text-decoration:underline;">$1</a>');
-    html += `<div style="display:flex;justify-content:${esMio ? 'flex-end' : 'flex-start'};margin:6px 10px;"><div style="max-width:78%;background:${esMio ? '#dcf8c6' : '#ffffff'};color:#0f172a;padding:8px 12px;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,0.12);font-size:0.86rem;">${!esMio ? `<strong style="color:#0284c7;font-size:0.75rem;display:block;">👤 ${m.autor}</strong>` : ''}<span>${txtFormateado}</span>${imgHtml}${fileHtml}<div style="text-align:right;font-size:0.68rem;color:#64748b;margin-top:3px;">${m.hora || ''} ✓✓</div></div></div>`;
+    html += `<div style="display:flex;justify-content:${esMio ? 'flex-end' : 'flex-start'};margin:6px 4px;"><div style="max-width:80%;background:${esMio ? '#dcf8c6' : '#ffffff'};color:#0f172a;padding:8px 12px;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,0.12);font-size:0.86rem;">${!esMio ? `<strong style="color:#0284c7;font-size:0.75rem;display:block;">👤 ${m.autor}</strong>` : ''}<span>${txtFormateado}</span>${imgHtml}${fileHtml}<div style="text-align:right;font-size:0.68rem;color:#64748b;margin-top:3px;">${m.hora || ''} ✓✓</div></div></div>`;
   });
-  if (html) { cont.innerHTML = html; cont.scrollTop = cont.scrollHeight; }
+  cont.innerHTML = html || '<div style="text-align:center;color:#64748b;margin-top:24px;font-size:0.84rem;">💬 Sala conectada a Supabase en tiempo real. Escribí o dictá por voz...</div>';
+  cont.scrollTop = cont.scrollHeight;
 }
 function iniciarHerramientasChatPro() {
   if (document.getElementById('barraVideoYPaciente')) return;
@@ -55,8 +61,9 @@ function iniciarHerramientasChatPro() {
   bar.innerHTML = `
     <strong style="color:#FFC72C;">🏥 SALA CLÍNICA EN VIVO</strong>
     <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button type="button" onclick="activarMicrofonoChat()" style="background:#0284c7;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-weight:700;cursor:pointer;">🎙️ Dictar Voz</button>
       <button type="button" onclick="iniciarVideollamadaAegis()" style="background:#dc2626;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-weight:700;cursor:pointer;">📹 Videollamada</button>
-      <button type="button" onclick="generarEnlaceConsultaPaciente()" style="background:#16a34a;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-weight:700;cursor:pointer;">📲 Invitar Paciente (Consulta Informativa)</button>
+      <button type="button" onclick="generarEnlaceConsultaPaciente()" style="background:#16a34a;color:#fff;border:none;padding:5px 10px;border-radius:6px;font-weight:700;cursor:pointer;">📲 Invitar Paciente</button>
     </div>
   `;
   document.body.insertBefore(bar, document.body.firstChild);
@@ -71,11 +78,22 @@ function iniciarHerramientasChatPro() {
       const sesion = JSON.parse(localStorage.getItem('aegis_sesion') || '{"nombre":"Médico"}');
       const canal = document.querySelector('select')?.value || 'Multichat — Todos los Integrantes';
       sincronizarChatNube({ id: Date.now(), canal, autor: sesion.nombre, texto: txt, hora: new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }), miniatura: mini, archivo_nom: mini ? 'Imagen_Adjunta.jpg' : '' });
-      window.ultimoAdjuntoComprimido = '';
+      inpTxt.value = ''; window.ultimoAdjuntoComprimido = '';
     }, true);
   }
+  renderizarChatSincronizado();
   sincronizarChatNube();
-  setInterval(() => sincronizarChatNube(), 4000);
+  setInterval(() => sincronizarChatNube(), 3500);
+}
+
+function activarMicrofonoChat() {
+  if (window.AndroidPrintBridge?.requestAllPermissions) window.AndroidPrintBridge.requestAllPermissions();
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Rec) { alert('🎙️ Activá el permiso de Micrófono en Ajustes > Aplicaciones > Aegis Salud o usá el micrófono del teclado del celular.'); return; }
+  const rec = new Rec(); rec.lang = 'es-AR';
+  rec.onresult = e => { const inp = document.querySelector('input[type="text"], textarea'); if (inp) inp.value += (inp.value ? ' ' : '') + e.results[0][0].transcript; };
+  rec.onerror = () => alert('⚠️ No se pudo acceder al micrófono. Verificá los permisos de la app en Android.');
+  rec.start();
 }
 
 function iniciarVideollamadaAegis() {

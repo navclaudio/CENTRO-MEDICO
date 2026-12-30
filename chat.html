@@ -2,28 +2,42 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Aegis Chat | SSO Salta</title>
   <style>
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif; }
-    body { margin: 0; background: #efeae2; color: #111b21; display: flex; flex-direction: column; height: 100vh; }
-    .ios-header {
-      background: #008069; color: #fff; padding: 10px 14px;
-      display: flex; justify-content: space-between; align-items: center;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.18); z-index: 10;
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; background: #efeae2; color: #111b21;
+      display: flex; flex-direction: column;
+      height: 100vh; height: 100dvh; max-height: 100dvh;
+      width: 100%; overflow: hidden;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
+    .ios-header {
+      background: #008069; color: #fff; padding: 8px 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.18); z-index: 20; flex-shrink: 0; flex-wrap: wrap;
+    }
+    .hdr-left { display: flex; flex-direction: column; min-width: 180px; flex: 1; }
     .ios-select {
       background: rgba(255,255,255,0.18); color: #fff; border: none;
-      padding: 6px 10px; border-radius: 10px; font-weight: 600; font-size: 0.92rem;
+      padding: 6px 10px; border-radius: 10px; font-weight: 600; font-size: 0.9rem; width: 100%; max-width: 290px;
     }
     .ios-select option { color: #111b21; background: #fff; }
-    .ios-sub { font-size: 0.75rem; color: #d1f4cc; margin-top: 2px; display: block; }
-    .hdr-actions { display: flex; gap: 6px; }
+    .ios-sub { font-size: 0.72rem; color: #d1f4cc; margin-top: 2px; display: block; }
+    .hdr-actions { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
     .hdr-btn {
-      background: rgba(255,255,255,0.15); border: none; color: #fff;
-      width: 36px; height: 36px; border-radius: 50%; font-size: 1rem; cursor: pointer;
+      background: rgba(255,255,255,0.16); border: none; color: #fff;
+      width: 34px; height: 34px; border-radius: 50%; font-size: 0.95rem; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
-    .chat-box { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .hdr-btn:active { transform: scale(0.94); }
+    .hdr-btn.vivo { background: #25d366; color: #052e16; font-weight: 700; }
+    .chat-box {
+      flex: 1 1 auto; padding: 12px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      display: flex; flex-direction: column; gap: 8px; min-height: 100px;
+    }
     .msg {
       max-width: 82%; padding: 8px 12px; border-radius: 16px; font-size: 0.95rem;
       box-shadow: 0 1px 1px rgba(0,0,0,0.12); position: relative; word-wrap: break-word; z-index: 1;
@@ -33,37 +47,62 @@
     .msg-meta { font-size: 0.7rem; color: #667781; margin-top: 4px; display: flex; justify-content: flex-end; align-items: center; gap: 5px; flex-wrap: wrap; }
     .ticks { color: #53bdeb; font-weight: 700; }
     .msg img { max-width: 100%; border-radius: 10px; margin-top: 4px; }
-    .msg audio { width: 220px; height: 34px; margin-top: 4px; }
+    .msg audio { width: 210px; max-width: 100%; height: 34px; margin-top: 4px; }
     .emoji-bar {
-      display: none; background: #f0f2f5; padding: 8px 12px; border-top: 1px solid #d1d7db;
-      gap: 8px; flex-wrap: wrap; justify-content: space-around; font-size: 1.4rem; z-index: 5;
+      display: none; background: #f0f2f5; padding: 6px 10px; border-top: 1px solid #d1d7db;
+      gap: 6px; flex-wrap: wrap; justify-content: space-around; font-size: 1.35rem; z-index: 15; flex-shrink: 0;
     }
     .emoji-bar span { cursor: pointer; padding: 4px; border-radius: 8px; }
-    .ios-footer { background: #f0f2f5; padding: 8px 10px; display: flex; gap: 6px; align-items: center; z-index: 5; }
-    .pill-input { flex: 1; background: #ffffff; border-radius: 22px; display: flex; align-items: center; padding: 4px 10px; }
-    .pill-input input { flex: 1; border: none; outline: none; padding: 8px; font-size: 1rem; background: transparent; }
-    .tool-btn { background: none; border: none; font-size: 1.25rem; cursor: pointer; padding: 4px 6px; }
-    .send-circle { background: #008069; color: #fff; border: none; width: 42px; height: 42px; border-radius: 50%; font-size: 1.15rem; cursor: pointer; flex-shrink: 0; }
+    .ios-footer {
+      background: #f0f2f5; padding: 6px 8px; display: flex; gap: 5px; align-items: center;
+      z-index: 15; flex-shrink: 0; border-top: 1px solid #d1d7db;
+    }
+    .pill-input { flex: 1; background: #ffffff; border-radius: 22px; display: flex; align-items: center; padding: 3px 8px; min-width: 0; }
+    .pill-input input { flex: 1; border: none; outline: none; padding: 7px 6px; font-size: 0.98rem; background: transparent; min-width: 0; }
+    .tool-btn { background: none; border: none; font-size: 1.15rem; cursor: pointer; padding: 4px; flex-shrink: 0; }
+    .send-circle {
+      background: #008069; color: #fff; border: none; width: 40px; height: 40px;
+      border-radius: 50%; font-size: 1.1rem; cursor: pointer; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
     .recording { background: #ef4444 !important; animation: pulse 1s infinite; }
     @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+    /* Adaptación horizontal (Landscape) para celular Samsung Note 10+ y Tablet */
+    @media (max-height: 480px) and (orientation: landscape) {
+      .ios-header { padding: 4px 10px; }
+      .ios-sub { display: none; }
+      .hdr-btn { width: 30px; height: 30px; font-size: 0.85rem; }
+      .ios-footer { padding: 4px 8px; }
+      .send-circle { width: 36px; height: 36px; }
+    }
+    @media (min-width: 900px) {
+      .msg { max-width: 65%; }
+    }
   </style>
 </head>
 <body>
 <div class="ios-header">
-  <div>
+  <div class="hdr-left">
     <select id="salaActual" class="ios-select" onchange="cambiarSala()">
       <option value="root">🔒 Canal Directo — Dr. Navarrete</option>
       <option value="empresa">👥 Multichat — Todos los Integrantes</option>
     </select>
-    <span class="ios-sub" id="subtituloSala">En línea • Cifrado extremo a extremo</span>
+    <span class="ios-sub" id="subtituloSala">En línea • Nube Activa • Cifrado E2E</span>
   </div>
   <div class="hdr-actions">
+    <button class="hdr-btn vivo" onclick="abrirVideollamadaSala(false)" title="Videollamada">📹</button>
+    <button class="hdr-btn" onclick="abrirVideollamadaSala(true)" title="Llamada de Voz">📞</button>
+    <button class="hdr-btn" onclick="dictarPorVoz()" title="Dictar mensaje por voz">🎙️</button>
+    <button class="hdr-btn" onclick="invitarExternoSala()" title="Copiar link de sala para paciente">🔗</button>
     <button class="hdr-btn" onclick="window.print()" title="Imprimir">🖨️</button>
     <button class="hdr-btn" onclick="descargarHistorial()" title="Bajar chat">💾</button>
     <button class="hdr-btn" onclick="limpiarChat()" title="Vaciar">🗑️</button>
   </div>
 </div>
+
 <div class="chat-box" id="chatBox"></div>
+
 <div class="emoji-bar" id="emojiBar">
   <span onclick="ponerEmoji('😀')">😀</span><span onclick="ponerEmoji('👍')">👍</span>
   <span onclick="ponerEmoji('✅')">✅</span><span onclick="ponerEmoji('⚠️')">⚠️</span>
@@ -99,6 +138,33 @@
     else if (tipo === 'error') { o.type = 'sawtooth'; o.frequency.setValueAtTime(180, t); g.gain.setValueAtTime(0.15, t); o.start(t); o.stop(t + 0.25); }
   }
   document.getElementById('textoMsg').addEventListener('input', () => emitirSonido('tecla'));
+
+  function abrirVideollamadaSala(soloVoz) {
+    const idSala = 'AegisSaludSalta_' + sala + '_' + new Date().toISOString().slice(0,10).replace(/-/g,'');
+    const url = 'https://jit.si' + idSala + (soloVoz ? '#config.startWithVideoMuted=true' : '');
+    validarYEnviar((soloVoz ? '📞 Llamada de voz iniciada: ' : '📹 Videollamada iniciada: ') + `<a href="${url}" target="_blank" style="color:#008069;font-weight:700;">Unirse a la sala ahora</a>`);
+    window.open(url, '_blank');
+  }
+
+  function invitarExternoSala() {
+    const idSala = 'AegisSaludSalta_' + sala + '_' + new Date().toISOString().slice(0,10).replace(/-/g,'');
+    const url = 'https://jit.si' + idSala;
+    if (navigator.clipboard) navigator.clipboard.writeText(url);
+    alert('Enlace de telemedicina copiado para enviar por WhatsApp al paciente/integrante:\n' + url);
+  }
+
+  function dictarPorVoz() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { alert('Tu navegador no soporta dictado directo; usá el botón verde 🎤 de nota de voz.'); return; }
+    const rec = new SR();
+    rec.lang = 'es-AR';
+    rec.onresult = e => {
+      const inp = document.getElementById('textoMsg');
+      inp.value += (inp.value ? ' ' : '') + e.results[0][0].transcript;
+      inp.focus();
+    };
+    rec.start();
+  }
 
   function toggleEmojis() { const b = document.getElementById('emojiBar'); b.style.display = b.style.display === 'flex' ? 'none' : 'flex'; }
   function ponerEmoji(e) { const i = document.getElementById('textoMsg'); i.value += e; i.focus(); emitirSonido('tecla'); }
@@ -138,12 +204,15 @@
   async function alternarAudio() { const btn = document.getElementById('btnMic'); if (grabador && grabador.state === 'recording') { grabador.stop(); btn.classList.remove('recording'); return; } try { const stream = await navigator.mediaDevices.getUserMedia({ audio: true }); grabador = new MediaRecorder(stream); fragmentosAudio = []; grabador.ondataavailable = e => fragmentosAudio.push(e.data); grabador.onstop = () => { validarYEnviar(`<audio controls src="${URL.createObjectURL(new Blob(fragmentosAudio, { type: 'audio/webm' }))}"></audio>`); stream.getTracks().forEach(t => t.stop()); }; grabador.start(); btn.classList.add('recording'); } catch { historialSalas[sala].push({ html: '🎤 Nota de voz', origen: 'root', estado: 'error', motivo: 'Requiere HTTPS (Netlify).', hora: '--:--' }); emitirSonido('error'); renderizarSala(); } }
   function limpiarChat() { if (confirm('¿Vaciar sala?')) { historialSalas[sala] = []; renderizarSala(); } }
 </script>
-<script src="seguridad.js"></script><script src="guardian_it.js"></script><script src="tema.js"></script><script src="estilos_chat.js"></script><script src="motor_chat.js"></script><script src="nube_supabase.js"></script><script src="puente_apk.js"></script>
-<script src="nube_supabase.js"></script>
+<script src="seguridad.js"></script>
+<script src="guardian_it.js"></script>
+<script src="tema.js"></script>
+<script src="estilos_chat.js"></script>
+<script src="motor_chat.js"></script>
+<script src="nube_supabase.js?v=5"></script>
 <script src="compresor_camara.js"></script>
-<script src="chat_nube_video.js"></script>
-
+<script src="sonidos_sistema.js"></script>
+<script src="terminal_it_root.js"></script>
+<script src="puente_apk.js"></script>
 </body>
 </html>
-
-
