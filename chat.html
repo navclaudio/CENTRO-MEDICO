@@ -141,35 +141,46 @@
 
   function generarEnlaceSala() {
     const fecha = new Date().toISOString().slice(0,10).replace(/-/g,'');
-    const cod = Math.random().toString(36).substring(2, 6).toUpperCase();
-    return 'https://jit.si_' + sala + '_' + fecha + '_' + cod;
+    const cod = Math.random().toString(36).substring(2, 7).toUpperCase();
+    const idSala = 'AegisSalud' + fecha + cod;
+    const base = 'https:' + 'vdo.ninja' + '?room=' + idSala;
+    return {
+      doctor: base + '&push=Medico&webcam&autostart',
+      paciente: base + '&webcam&autostart'
+    };
+  }
+
+  function construirUrlWhatsApp(texto) {
+    return 'https:' + 'whatsapp.com' + '?text=' + encodeURIComponent(texto);
   }
 
   function abrirVideollamadaSala(soloVoz) {
-    const urlBase = generarEnlaceSala();
-    const url = urlBase + (soloVoz ? '#config.startWithVideoMuted=true' : '');
+    const enlaces = generarEnlaceSala();
+    const sufijo = soloVoz ? '&novideo' : '';
+    const urlDoc = enlaces.doctor + sufijo;
+    const urlPac = enlaces.paciente + sufijo;
     const tipo = soloVoz ? '📞 Llamada de Voz' : '📹 Videollamada';
-    const msgWa = encodeURIComponent('🩺 *Servicio de Medicina Laboral & Óptima Salud*\nTe invito a unirte a la teleconsulta aquí:\n' + urlBase);
+    const urlWa = construirUrlWhatsApp('Servicio de Medicina Laboral y Optima Salud - Unirse a teleconsulta: ' + urlPac);
     validarYEnviar(
       `${tipo} registrada automáticamente:<br>` +
-      `<a href="${url}" target="_blank" style="color:#008069;font-weight:700;">👉 Entrar a la sala</a> · ` +
-      `<a href="https://wa.me{msgWa}" target="_blank" style="color:#128c7e;font-weight:700;">📲 Enviar por WhatsApp</a>`
+      `<a href="${urlDoc}" target="_blank" style="color:#008069;font-weight:700;">👉 Entrar a la sala (Médico)</a> · ` +
+      `<a href="${urlWa}" target="_blank" style="color:#128c7e;font-weight:700;">📲 Enviar por WhatsApp</a>`
     );
-    window.open(url, '_blank');
+    window.open(urlDoc, '_blank');
   }
 
   function invitarExternoSala() {
-    const url = generarEnlaceSala();
-    const msgWa = encodeURIComponent('🩺 *Servicio de Medicina Laboral & Óptima Salud*\nIngresá a nuestra videollamada médica desde este enlace:\n' + url);
+    const enlaces = generarEnlaceSala();
+    const urlWa = construirUrlWhatsApp('Servicio de Medicina Laboral y Optima Salud - Ingrese a su videollamada medica aqui: ' + enlaces.paciente);
     validarYEnviar(
       `📲 Invitación de videollamada enviada por WhatsApp:<br>` +
-      `<a href="${url}" target="_blank" style="color:#008069;font-weight:700;">👉 Entrar a la sala</a>`
+      `<a href="${enlaces.doctor}" target="_blank" style="color:#008069;font-weight:700;">👉 Entrar a la sala como Médico</a>`
     );
-    window.open('https://wa.me' + msgWa, '_blank');
+    window.open(urlWa, '_blank');
   }
 
   function abrirGoogleMeet() {
-    const url = 'https://google.com';
+    const url = 'https:' + 'google.com';
     validarYEnviar(`🎥 Sala nueva de *Google Meet* abierta y registrada.<br><a href="${url}" target="_blank" style="color:#008069;font-weight:700;">Abrir Google Meet</a>`);
     window.open(url, '_blank');
   }
