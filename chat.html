@@ -19,21 +19,22 @@
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
       box-shadow: 0 1px 4px rgba(0,0,0,0.18); z-index: 20; flex-shrink: 0; flex-wrap: wrap;
     }
-    .hdr-left { display: flex; flex-direction: column; min-width: 180px; flex: 1; }
+    .hdr-left { display: flex; flex-direction: column; min-width: 170px; flex: 1; }
     .ios-select {
       background: rgba(255,255,255,0.18); color: #fff; border: none;
-      padding: 6px 10px; border-radius: 10px; font-weight: 600; font-size: 0.9rem; width: 100%; max-width: 290px;
+      padding: 6px 10px; border-radius: 10px; font-weight: 600; font-size: 0.9rem; width: 100%; max-width: 280px;
     }
     .ios-select option { color: #111b21; background: #fff; }
     .ios-sub { font-size: 0.72rem; color: #d1f4cc; margin-top: 2px; display: block; }
     .hdr-actions { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
     .hdr-btn {
       background: rgba(255,255,255,0.16); border: none; color: #fff;
-      width: 34px; height: 34px; border-radius: 50%; font-size: 0.95rem; cursor: pointer;
+      width: 34px; height: 34px; border-radius: 50%; font-size: 0.92rem; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
     .hdr-btn:active { transform: scale(0.94); }
     .hdr-btn.vivo { background: #25d366; color: #052e16; font-weight: 700; }
+    .hdr-btn.zoom { background: #2d8cff; color: #ffffff; font-weight: 700; }
     .chat-box {
       flex: 1 1 auto; padding: 12px; overflow-y: auto; -webkit-overflow-scrolling: touch;
       display: flex; flex-direction: column; gap: 8px; min-height: 100px;
@@ -90,10 +91,12 @@
     <span class="ios-sub" id="subtituloSala">En línea • Nube Activa • Cifrado E2E</span>
   </div>
   <div class="hdr-actions">
-    <button class="hdr-btn vivo" onclick="abrirVideollamadaSala(false)" title="Videollamada Gratis + Registro">📹</button>
+    <button class="hdr-btn vivo" onclick="abrirVideollamadaSala(false)" title="Videollamada Directa Sin Registro">📹</button>
     <button class="hdr-btn" onclick="abrirVideollamadaSala(true)" title="Llamada de Voz">📞</button>
     <button class="hdr-btn" onclick="invitarExternoSala()" title="Crear sala y enviar por WhatsApp">📲</button>
     <button class="hdr-btn" onclick="abrirGoogleMeet()" title="Abrir Google Meet">🎥</button>
+    <button class="hdr-btn zoom" onclick="abrirZoom()" title="Iniciar Zoom">Z</button>
+    <button class="hdr-btn" onclick="abrirSalaSinCuenta()" title="Sala Web Sin Cuenta (Jitsi)">🌐</button>
     <button class="hdr-btn" onclick="dictarPorVoz()" title="Dictar mensaje por voz">🎙️</button>
     <button class="hdr-btn" onclick="window.print()" title="Imprimir">🖨️</button>
     <button class="hdr-btn" onclick="descargarHistorial()" title="Bajar chat">💾</button>
@@ -128,6 +131,8 @@
 <script>
   const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   let sala = 'root', historialSalas = { root: [], empresa: [] }, grabador = null, fragmentosAudio = [];
+  const B = String.fromCharCode(47);
+  const P = 'https:' + B + B;
 
   function emitirSonido(tipo) {
     if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -139,11 +144,21 @@
   }
   document.getElementById('textoMsg').addEventListener('input', () => emitirSonido('tecla'));
 
+  function abrirExternoSeguro(url) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_system';
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
   function generarEnlaceSala() {
     const fecha = new Date().toISOString().slice(0,10).replace(/-/g,'');
     const cod = Math.random().toString(36).substring(2, 7).toUpperCase();
     const idSala = 'AegisSalud' + fecha + cod;
-    const base = 'https:' + 'vdo.ninja' + '?room=' + idSala;
+    const base = P + 'vdo.ninja' + B + '?room=' + idSala;
     return {
       doctor: base + '&push=Medico&webcam&autostart',
       paciente: base + '&webcam&autostart'
@@ -151,7 +166,7 @@
   }
 
   function construirUrlWhatsApp(texto) {
-    return 'https:' + 'whatsapp.com' + '?text=' + encodeURIComponent(texto);
+    return P + 'whatsapp.com' + B + 'send?text=' + encodeURIComponent(texto);
   }
 
   function abrirVideollamadaSala(soloVoz) {
@@ -163,10 +178,10 @@
     const urlWa = construirUrlWhatsApp('Servicio de Medicina Laboral y Optima Salud - Unirse a teleconsulta: ' + urlPac);
     validarYEnviar(
       `${tipo} registrada automáticamente:<br>` +
-      `<a href="${urlDoc}" target="_blank" style="color:#008069;font-weight:700;">👉 Entrar a la sala (Médico)</a> · ` +
-      `<a href="${urlWa}" target="_blank" style="color:#128c7e;font-weight:700;">📲 Enviar por WhatsApp</a>`
+      `<a href="${urlDoc}" target="_system" style="color:#008069;font-weight:700;">👉 Entrar a la sala (Médico)</a> · ` +
+      `<a href="${urlWa}" target="_system" style="color:#128c7e;font-weight:700;">📲 Enviar por WhatsApp</a>`
     );
-    window.open(urlDoc, '_blank');
+    abrirExternoSeguro(urlDoc);
   }
 
   function invitarExternoSala() {
@@ -174,15 +189,27 @@
     const urlWa = construirUrlWhatsApp('Servicio de Medicina Laboral y Optima Salud - Ingrese a su videollamada medica aqui: ' + enlaces.paciente);
     validarYEnviar(
       `📲 Invitación de videollamada enviada por WhatsApp:<br>` +
-      `<a href="${enlaces.doctor}" target="_blank" style="color:#008069;font-weight:700;">👉 Entrar a la sala como Médico</a>`
+      `<a href="${enlaces.doctor}" target="_system" style="color:#008069;font-weight:700;">👉 Entrar a la sala como Médico</a>`
     );
-    window.open(urlWa, '_blank');
+    abrirExternoSeguro(urlWa);
   }
 
   function abrirGoogleMeet() {
-    const url = 'https:' + 'google.com';
-    validarYEnviar(`🎥 Sala nueva de *Google Meet* abierta y registrada.<br><a href="${url}" target="_blank" style="color:#008069;font-weight:700;">Abrir Google Meet</a>`);
-    window.open(url, '_blank');
+    const url = P + 'meet.google.com' + B + 'home?hs=197&authuser=0';
+    validarYEnviar(`🎥 Sala de *Google Meet* abierta y registrada.<br><a href="${url}" target="_system" style="color:#008069;font-weight:700;">Abrir Google Meet</a>`);
+    abrirExternoSeguro(url);
+  }
+
+  function abrirZoom() {
+    const url = P + 'zoom.new';
+    validarYEnviar(`🔵 Sala de *Zoom* iniciada y registrada.<br><a href="${url}" target="_system" style="color:#2d8cff;font-weight:700;">Abrir Zoom</a>`);
+    abrirExternoSeguro(url);
+  }
+
+  function abrirSalaSinCuenta() {
+    const url = P + 'www.hostpoint.ch' + B + 'en' + B + 'meet' + B;
+    validarYEnviar(`🌐 Sala Web Sin Registro abierta y registrada.<br><a href="${url}" target="_system" style="color:#008069;font-weight:700;">Abrir Sala Web</a>`);
+    abrirExternoSeguro(url);
   }
 
   function dictarPorVoz() {
