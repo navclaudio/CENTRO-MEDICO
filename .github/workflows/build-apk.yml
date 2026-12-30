@@ -31,10 +31,10 @@ jobs:
           npx cap init "Aegis Salud SSO" "com.aegissalud.sso" --web-dir=www
           npx cap add android
 
-      - name: Configurar permisos nativos (GPS, Internet y Archivos)
+      - name: Configurar permisos nativos (GPS, Cámara, Micrófono, Internet y Archivos)
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
-          sed -i 's|<application|<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />\n    <application android:usesCleartextTraffic="true"|g' $MANIFEST
+          sed -i 's|<application|<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />\n    <application android:usesCleartextTraffic="true"|g' $MANIFEST
           npx cap sync android
 
       - name: Compilar APK Debug Listo para Instalar
