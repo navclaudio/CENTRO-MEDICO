@@ -1,6 +1,6 @@
 /* ==========================================================================
-   AEGIS SALUD SSO — EDITOR DE FILIATORIOS CON PERMISO ROOT / ADMINISTRATIVO
-   Permite editar o eliminar trabajadores/pacientes registrados
+   AEGIS SALUD SSO — DESBLOQUEO Y EDICIÓN DE FILIATORIOS (ROOT / ADMIN)
+   Desbloquea el cartel amarillo de DNI Existente y permite editar/borrar
    ========================================================================== */
 (function () {
   if (window.__AEGIS_EDITOR_FILIATORIOS__) return;
@@ -11,12 +11,25 @@
   function esUsuarioRoot() {
     const rol = (localStorage.getItem('rolActual') || localStorage.getItem('usuarioRol') || sessionStorage.getItem('rolActual') || '').toLowerCase();
     const usr = (localStorage.getItem('usuarioActual') || sessionStorage.getItem('usuarioActual') || '').toLowerCase();
-    return rol.includes('root') || rol.includes('director') || usr.includes('navarrete') || usr.includes('root') || !rol;
+    return !rol || rol.includes('root') || rol.includes('director') || usr.includes('navarrete') || usr.includes('root');
   }
 
   function puedeEditarFiliatorios() {
-    if (esUsuarioRoot()) return true;
-    return localStorage.getItem(CLAVE_PERMISO_ADMIN) === 'true';
+    return esUsuarioRoot() || localStorage.getItem(CLAVE_PERMISO_ADMIN) === 'true';
+  }
+
+  function desbloquearCamposFormulario(contenedor) {
+    if (!contenedor) return;
+    contenedor.querySelectorAll('input, select, textarea').forEach(el => {
+      el.disabled = false;
+      el.readOnly = false;
+      el.removeAttribute('disabled');
+      el.removeAttribute('readonly');
+      el.style.backgroundColor = '#ffffff';
+      el.style.color = '#0f172a';
+      el.style.opacity = '1';
+      el.style.pointerEvents = 'auto';
+    });
   }
 
   function obtenerListaTrabajadores() {
@@ -56,7 +69,7 @@
     modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.72);z-index:999999;display:flex;align-items:center;justify-content:center;padding:14px;';
     modal.innerHTML = `
       <div style="background:#ffffff;color:#0f172a;width:100%;max-width:440px;border-radius:16px;padding:18px;box-shadow:0 15px 35px rgba(0,0,0,0.35);max-height:90dvh;overflow-y:auto;">
-        <h3 style="margin:0 0 10px 0;color:#0369a1;font-size:1.05rem;">✏️ Editar Datos Filiatorios (Root)</h3>
+        <h3 style="margin:0 0 10px 0;color:#0369a1;font-size:1.05rem;">✏️ Corregir Datos Filiatorios</h3>
         <label style="display:block;font-size:0.8rem;font-weight:700;margin-top:8px;">Apellido y Nombre</label>
         <input id="ed-fil-nombre" type="text" value="${emp.nombre || emp.apellidoNombre || ''}" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;margin-top:3px;">
 
@@ -66,7 +79,7 @@
             <input id="ed-fil-dni" type="text" value="${emp.dni || ''}" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;margin-top:3px;">
           </div>
           <div>
-            <label style="display:block;font-size:0.8rem;font-weight:700;">Edad / Grupo Sang.</label>
+            <label style="display:block;font-size:0.8rem;font-weight:700;">Grupo Sang. / Factor</label>
             <input id="ed-fil-grupo" type="text" value="${emp.grupo || emp.grupoSanguineo || ''}" placeholder="Ej: O+" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;margin-top:3px;">
           </div>
         </div>
@@ -103,7 +116,7 @@
       datos[indice] = emp;
       guardarListaTrabajadores(clave, datos);
       modal.remove();
-      inyectarControlesFiliatorios();
+      ejecutarTodo();
       alert('✅ Datos filiatorios actualizados correctamente.');
     };
   }
@@ -119,48 +132,78 @@
     if (confirm(`¿Eliminar definitivamente a ${emp.nombre || emp.dni}?`)) {
       datos.splice(indice, 1);
       guardarListaTrabajadores(clave, datos);
-      inyectarControlesFiliatorios();
+      ejecutarTodo();
     }
   }
 
-  function inyectarControlesFiliatorios() {
+  function desbloquearCartelAmarillo() {
+    const avisos = Array.from(document.querySelectorAll('div, p, span'))
+      .filter(el => /DNI Existente:\s*Filiatorios bloqueados/i.test(el.textContent) && el.offsetHeight < 200);
+
+    if (!avisos.length) return;
+    const aviso = avisos[0];
+    const tarjeta = aviso.closest('section, .card, div[style*="border"]') || aviso.parentElement;
+
+    if (!document.getElementById('aegis-root-unlock-box')) {
+      const box = document.createElement('div');
+      box.id = 'aegis-root-unlock-box';
+      box.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px dashed #ca8a04;display:flex;flex-direction:column;gap:6px;';
+      const autorizado = localStorage.getItem(CLAVE_PERMISO_ADMIN) === 'true';
+
+      box.innerHTML = `
+        <button type="button" id="btn-forzar-desbloqueo-fil" style="background:#0284c7;color:#fff;border:none;border-radius:8px;padding:8px 10px;font-weight:700;font-size:0.82rem;cursor:pointer;">
+          🔓 Habilitar Edición de Campos (${esUsuarioRoot() ? 'Modo Root' : 'Admin Autorizado'})
+        </button>
+        ${esUsuarioRoot() ? `
+        <div style="display:flex;align-items:center;justify-content:space-between;background:#fffbeb;padding:5px 8px;border-radius:6px;font-size:0.75rem;color:#78350f;">
+          <span>👑 Autorizar a Administrativo a editar:</span>
+          <button type="button" id="btn-permiso-admin-toggle" style="border:none;border-radius:6px;padding:3px 8px;font-weight:700;cursor:pointer;background:${autorizado ? '#16a34a' : '#64748b'};color:#fff;">
+            ${autorizado ? '✅ SÍ (Activo)' : '🔒 NO'}
+          </button>
+        </div>` : ''}
+      `;
+      aviso.appendChild(box);
+
+      document.getElementById('btn-forzar-desbloqueo-fil').onclick = function () {
+        if (!puedeEditarFiliatorios()) {
+          alert('⛔ No tenés autorización del usuario Root para modificar filiatorios.');
+          return;
+        }
+        desbloquearCamposFormulario(tarjeta);
+        this.textContent = '✅ Campos Desbloqueados — Modificá y guardá';
+        this.style.background = '#16a34a';
+      };
+
+      const btnToggle = document.getElementById('btn-permiso-admin-toggle');
+      if (btnToggle) {
+        btnToggle.onclick = function () {
+          const nuevo = !(localStorage.getItem(CLAVE_PERMISO_ADMIN) === 'true');
+          localStorage.setItem(CLAVE_PERMISO_ADMIN, String(nuevo));
+          this.textContent = nuevo ? '✅ SÍ (Activo)' : '🔒 NO';
+          this.style.background = nuevo ? '#16a34a' : '#64748b';
+        };
+      }
+    }
+
+    if (puedeEditarFiliatorios()) {
+      desbloquearCamposFormulario(tarjeta);
+    }
+  }
+
+  function inyectarControlesLista() {
     const titulos = Array.from(document.querySelectorAll('h4, h5, p, strong, div'))
       .filter(el => el.children.length === 0 && /Trabajadores\s*\/\s*Pacientes registrados/i.test(el.textContent));
 
     if (!titulos.length) return;
     const titulo = titulos[0];
     const contenedor = titulo.parentElement;
-    if (!contenedor) return;
+    if (!contenedor || !puedeEditarFiliatorios()) return;
 
-    // 1. Control Root para autorizar/revocar edición a Administrativos
-    if (esUsuarioRoot() && !document.getElementById('ctrl-permiso-admin-fil')) {
-      const autorizado = localStorage.getItem(CLAVE_PERMISO_ADMIN) === 'true';
-      const barraPermiso = document.createElement('div');
-      barraPermiso.id = 'ctrl-permiso-admin-fil';
-      barraPermiso.style.cssText = 'margin:6px 0 8px 0;padding:6px 10px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:0.78rem;';
-      barraPermiso.innerHTML = `
-        <span>👑 <strong>Permiso Root:</strong> Edición por Administrativo</span>
-        <button type="button" id="btn-toggle-admin-fil" style="border:none;border-radius:8px;padding:4px 9px;font-weight:700;cursor:pointer;background:${autorizado ? '#16a34a' : '#64748b'};color:#fff;">
-          ${autorizado ? '✅ Autorizado' : '🔒 Bloqueado'}
-        </button>
-      `;
-      titulo.insertAdjacentElement('afterend', barraPermiso);
-      document.getElementById('btn-toggle-admin-fil').onclick = function () {
-        const nuevo = !(localStorage.getItem(CLAVE_PERMISO_ADMIN) === 'true');
-        localStorage.setItem(CLAVE_PERMISO_ADMIN, String(nuevo));
-        this.textContent = nuevo ? '✅ Autorizado' : '🔒 Bloqueado';
-        this.style.background = nuevo ? '#16a34a' : '#64748b';
-      };
-    }
-
-    if (!puedeEditarFiliatorios()) return;
-
-    // 2. Botones Editar / Eliminar en cada tarjeta de trabajador registrado
     const { datos } = obtenerListaTrabajadores();
     const items = contenedor.querySelectorAll('div, li');
     let idx = 0;
     items.forEach(item => {
-      if (item.id === 'ctrl-permiso-admin-fil' || item.querySelector('.aegis-acciones-fil')) return;
+      if (item.id === 'aegis-root-unlock-box' || item.querySelector('.aegis-acciones-fil')) return;
       if (/DNI\s*\d+/i.test(item.textContent) && item.offsetHeight < 180) {
         const filaIdx = idx++;
         if (filaIdx >= datos.length && datos.length > 0) return;
@@ -179,6 +222,11 @@
     });
   }
 
-  document.addEventListener('DOMContentLoaded', () => setTimeout(inyectarControlesFiliatorios, 400));
-  setInterval(inyectarControlesFiliatorios, 1500);
+  function ejecutarTodo() {
+    desbloquearCartelAmarillo();
+    inyectarControlesLista();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => setTimeout(ejecutarTodo, 350));
+  setInterval(ejecutarTodo, 1000);
 })();
